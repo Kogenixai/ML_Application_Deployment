@@ -1,0 +1,55 @@
+# ============================================================
+# 🐳 Docker Compose - FastAPI + Streamlit
+# ============================================================
+# This file orchestrates both containers on a shared network
+# so the Streamlit frontend can reach the FastAPI backend
+# using Docker's internal DNS (service name as hostname).
+#
+# Run:  docker compose up --build
+# Stop: docker compose down
+# ============================================================
+
+services:
+
+  # ----------------------------------------------------------
+  # 🔧 FastAPI Backend
+  # ----------------------------------------------------------
+  fastapi-backend:
+    build:
+      context: ./fastapi_backend
+      dockerfile: Dockerfile
+    container_name: fastapi-backend
+    ports:
+      - "8000:8000"          # Expose to host for direct API testing / Swagger UI
+    networks:
+      - app-network
+
+  # ----------------------------------------------------------
+  # 🖥️ Streamlit Frontend
+  # ----------------------------------------------------------
+  streamlit-frontend:
+    build:
+      context: ./streamlit_frontend
+      dockerfile: Dockerfile
+    container_name: streamlit-frontend
+    ports:
+      - "8501:8501"
+    environment:
+      # ✅ KEY FIX: Use the Docker service name as the hostname.
+      # Inside the shared 'app-network', Docker DNS resolves
+      # 'fastapi-backend' to the backend container's IP —
+      # NOT the host machine's localhost.
+      - FASTAPI_URL=http://fastapi-backend:8000
+    depends_on:
+      - fastapi-backend    # Start backend first
+    networks:
+      - app-network
+
+# ----------------------------------------------------------
+# 🌐 Shared Bridge Network
+# ----------------------------------------------------------
+# Both containers join this network, enabling them to
+# communicate with each other using their service names.
+networks:
+  app-network:
+    driver: bridge

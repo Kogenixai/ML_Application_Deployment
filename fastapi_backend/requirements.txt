@@ -1,0 +1,7 @@
+fastapi==0.111.1
+uvicorn==0.23.2
+pydantic==2.12.5
+requests
+
+numpy
+scikit-learn==1.8.0
